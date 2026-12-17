@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Steps: a robot that learns to walk in your browser</title>
+<meta name="description" content="A Meshy-made robot evolves a walking gait in a real physics simulation, live in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #e8eeff; --dim: #8fa2d6; --gold: #ffd166; --panel: rgba(12, 18, 36, 0.72); --line: rgba(150, 175, 240, 0.18); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b1020; color: var(--ink); font-family: "Space Grotesk", system-ui, sans-serif; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #brand { top: 18px; left: 18px; padding: 14px 18px; max-width: 360px; }
+  #brand h1 { margin: 0; font-size: 26px; letter-spacing: 0.04em; font-weight: 700; }
+  #brand h1 span { color: var(--gold); }
+  #brand p { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--dim); }
+  #stats { top: 18px; right: 18px; width: min(360px, 44vw); padding: 12px 14px 10px; }
+  #chart { width: 100%; height: 150px; display: block; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--dim); margin-bottom: 6px; }
+  .row b { color: var(--ink); font-size: 22px; font-variant-numeric: tabular-nums; }
+  #gen { font-size: 13px; color: var(--gold); margin-top: 6px; }
+  #bar { height: 3px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  #progress { height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+  #controls { bottom: 18px; left: 50%; transform: translateX(-50%); padding: 8px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  button { font: 600 14px "Space Grotesk", system-ui, sans-serif; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 9px 14px; border-radius: 10px; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button.on { background: var(--gold); color: #0b1020; border-color: var(--gold); }
+  #caption { position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 10px); max-width: min(760px, 92vw); text-align: center; font-size: 20px; line-height: 1.35; font-weight: 600; padding: 10px 18px; border-radius: 12px; background: rgba(8, 12, 26, 0.66); opacity: 0; transition: opacity .5s, transform .5s; pointer-events: none; }
+  #caption.on { opacity: 1; transform: translate(-50%, 0); }
+  #foot { position: fixed; left: 18px; bottom: 18px; font-size: 12px; color: var(--dim); line-height: 1.5; }
+  #foot a { color: var(--dim); }
+  body.nohud .panel, body.nohud #foot { display: none; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; color: var(--dim); }
+  body.ready #loading { display: none; }
+  @media (max-width: 760px) { #brand { max-width: 60vw; padding: 10px 12px; } #brand h1 { font-size: 20px; } #brand p { display: none; } #stats { width: 44vw; } #chart { height: 90px; } #foot { display: none; } #caption { font-size: 15px; bottom: 120px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">Booting the physics...</div>
+<div id="brand" class="panel">
+  <h1>FIRST <span>STEPS</span></h1>
+  <p>Nobody programmed this robot to walk. Its brain evolved in a physics simulation, one generation at a time. Watch six generations race, or train your own from scratch.</p>
+</div>
+<div id="stats" class="panel">
+  <div class="row"><span>leader</span><b id="lead">0.00 m</b><span>clock</span><b id="clock">0.0 s</b></div>
+  <canvas id="chart"></canvas>
+  <div id="gen" style="display:none"></div>
+  <div id="bar"><div id="progress"></div></div>
+</div>
+<div id="controls" class="panel">
+  <button data-mode="parade" class="on">Evolution race</button>
+  <button data-mode="live">Train from scratch</button>
+  <button id="shove" title="Space">Shove</button>
+  <button id="replay" title="R">Restart</button>
+  <button id="cam">Camera</button>
+</div>
+<div id="caption"></div>
+<div id="foot"><span id="modelnote"></span> &middot; Rapier physics, Three.js &middot; <a href="https://github.com/kartikey54/first-steps">source</a></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

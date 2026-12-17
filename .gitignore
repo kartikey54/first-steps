@@ -1,0 +1,10 @@
+node_modules/
+shots/
+scripts/
+*.png.tmp
+credits-check.png
+rewards.png
+models.png
+gift.png
+t3d.png
+img-ui.png
