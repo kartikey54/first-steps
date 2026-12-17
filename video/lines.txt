@@ -1,0 +1,6 @@
+First Steps. Nobody programmed this robot to walk. Six generations from one training run start side by side. Generation zero flails. Generation one hundred and forty nine walks more than eight metres in ten seconds.
+Its brain is thirty three numbers driving eight joint motors. Every generation, forty eight brains try for ten seconds in a real physics simulation, and the ten that walk furthest, without tipping over, become the parents.
+The robot's body was made with Meshy. A prompt in Meshy gave a concept image, Meshy image to 3D turned it into a mesh, and a small script fits the shell to the physics torso and paints it from its own concept.
+Press train from scratch, and the same evolution runs live in your browser, about one generation a second. The newest champion walks next to its generation zero ancestor.
+Give them a shove. They never trained for pushes, but the evolved gait stumbles and keeps walking.
+First Steps. Open it in any browser.

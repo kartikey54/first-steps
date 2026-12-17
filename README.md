@@ -8,7 +8,7 @@ Nobody wrote the gait. The robot's brain is 33 numbers that drive 8 joint motors
 
 - **Evolution race:** six generations from one training run (0 to 149) start side by side. Generation 0 flails; generation 149 walks more than 8 m in 10 s.
 - **Train from scratch:** a Web Worker runs the same evolution from a random seed, about one generation a second, and the newest champion walks next to its generation-0 ancestor.
-- **Shove:** push the robots sideways and watch the evolved balance reflex catch them.
+- **Shove:** push the robots sideways. They never trained for pushes, but the evolved gaits stumble and keep walking.
 
 ## How it works
 

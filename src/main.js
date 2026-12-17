@@ -298,7 +298,7 @@ function setButtons() {
   $('#gen').style.display = state.mode === 'live' ? '' : 'none';
 }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => (b.dataset.mode === 'parade' ? startParade() : startLive()));
-$('#shove').onclick = () => { state.lanes.forEach(l => l.shove(Math.random() < 0.5 ? -7 : 7)); caption('Shove! The pitch reflex learned in sim catches the fall.'); };
+$('#shove').onclick = () => { state.lanes.forEach(l => l.shove(Math.random() < 0.5 ? -9 : 9)); caption('Shove! They never trained for pushes, but the evolved gait stumbles and keeps going.'); };
 $('#replay').onclick = () => episodeEnd();
 addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); $('#shove').click(); } if (e.key === 'r') episodeEnd(); });
 
@@ -317,7 +317,7 @@ function storyTick(t) {
 
 // ---------- camera ----------
 const camPos = new THREE.Vector3(-2, 2, 6), camLook = new THREE.Vector3();
-let camMode = 0;
+let camMode = +(Q.get('cam') || 0);
 $('#cam').onclick = () => { camMode = (camMode + 1) % 3; };
 function updateCamera(dt, snap = false) {
   if (!state.lanes.length) { camera.position.set(-1.5, 1.6, 4); camera.lookAt(1, 0.3, 0.5); return; }
@@ -343,6 +343,7 @@ function resize() {
 addEventListener('resize', resize);
 
 // ---------- loop ----------
+const SHOVE_AT = +(Q.get('shove') || 0); let shoved = false;
 let acc = 0, lastT = performance.now(), fpsT = 0, fpsN = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -355,7 +356,8 @@ function frame(now) {
     storyTick(state.episodeT);
   }
   if (n === 4) acc = 0;
-  if (state.lanes.length && state.episodeT > EPISODE_STEPS * DT + 2.5) episodeEnd();
+  if (SHOVE_AT && !shoved && state.episodeT > SHOVE_AT) { shoved = true; $('#shove').click(); }
+  if (state.lanes.length && state.episodeT > EPISODE_STEPS * DT + 2.5) { shoved = false; episodeEnd(); }
   state.lanes.forEach(l => { l.sync(); l.fade(dt); });
   updateCamera(dt);
   renderer.render(scene, camera);
