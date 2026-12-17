@@ -35,7 +35,13 @@
   body.nohud .panel, body.nohud #foot { display: none; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; color: var(--dim); }
   body.ready #loading { display: none; }
-  @media (max-width: 760px) { #brand { max-width: 60vw; padding: 10px 12px; } #brand h1 { font-size: 20px; } #brand p { display: none; } #stats { width: 44vw; } #chart { height: 90px; } #foot { display: none; } #caption { font-size: 15px; bottom: 120px; } }
+  @media (max-width: 760px) {
+    #brand { max-width: 40vw; padding: 8px 10px; top: 10px; left: 10px; } #brand h1 { font-size: 18px; } #brand p { display: none; }
+    #stats { width: 54vw; top: 10px; right: 10px; padding: 8px 10px; } #chart { height: 80px; } .row { font-size: 11px; } .row b { font-size: 15px; }
+    #foot { display: none; }
+    #controls { left: 8px; right: 8px; bottom: 8px; transform: none; gap: 4px; flex-wrap: nowrap; padding: 6px; }
+    #controls button { flex: 1 1 auto; padding: 8px 4px; font-size: 12px; }
+    #caption { font-size: 14px; bottom: 64px; padding: 8px 12px; } }
 </style>
 </head>
 <body>

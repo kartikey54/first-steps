@@ -328,6 +328,7 @@ function updateCamera(dt, snap = false) {
   if (camMode === 0) { p = new THREE.Vector3(fx - 2.4, 2.4 + span * 0.32, mid + 2.2 + span * 0.62); l = new THREE.Vector3(fx + 0.5, 0.1, mid - 0.2); }
   else if (camMode === 1) { p = new THREE.Vector3(fx + 3.6, 1.1, mid + span * 0.55); l = new THREE.Vector3(fx - 0.4, 0.3, mid); }
   else { p = new THREE.Vector3(fx - 0.3, 3.2 + span * 0.5, mid + 0.6); l = new THREE.Vector3(fx + 0.6, 0, mid); }
+  if (camera.aspect < 1) { const d = p.clone().sub(l); p = l.clone().add(d.multiplyScalar(1.7)); }
   const k = snap ? 1 : 1 - Math.exp(-dt * 2.2);
   camPos.lerp(p, k); camLook.lerp(l, k);
   camera.position.copy(camPos); camera.lookAt(camLook);
