@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import R from '@dimforge/rapier3d-compat';
 import { makeWorld, makeRobot, decode, control, DT, EPISODE_STEPS, NPARAM } from './sim.js';
 
@@ -97,7 +98,7 @@ async function loadMeshy() {
     const g = await loader.loadAsync('models/robot.glb');
     const root = g.scene;
     // fit: Meshy model is pre-baked in tools/bake-robot.mjs to torso units (x forward, y up), centred on the torso
-    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const g = mergeVertices(o.geometry.deleteAttribute('normal') || o.geometry, 1e-4); g.computeVertexNormals(); o.geometry = g; o.material.vertexColors = true; } });
     meshyShell = root; state.model = 'meshy';
   } catch (e) { console.warn('Meshy model not loaded, using fallback body', e); }
 }
@@ -209,6 +210,7 @@ class Lane {
     const p = this.robot.torso.translation();
     this.tag.position.set(p.x, Math.max(p.y, 0.2) + 0.42, this.z);
     this.tag.quaternion.copy(camera.quaternion);
+    this.tag.scale.setScalar(Math.min(0.24, Math.max(0.09, 0.034 * camera.position.distanceTo(this.tag.position))));
     // joint glow pulses with motor effort (angular speed of shins)
     const w = this.robot.shins.reduce((a, b) => { const v = b.angvel(); return a + Math.abs(v.z); }, 0);
     this.vis.glow.emissiveIntensity = 1.2 + Math.min(4, w * 0.25);
