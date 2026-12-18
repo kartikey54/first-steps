@@ -8,7 +8,7 @@ import { makeWorld, makeRobot, decode, control, DT, EPISODE_STEPS, NPARAM } from
 
 const Q = new URLSearchParams(location.search);
 const HUD = Q.get('hud') !== '0';
-const LANE_GAP = 1.15;
+const LANE_GAP = 1.8; // wide enough that wandering bodies never overlap
 const COLORS = ['#ff5a5f', '#ff9f43', '#ffd166', '#7bdc65', '#3ec6ff', '#c77dff'];
 const state = { mode: 'parade', ready: false, fps: 0, frames: 0, episodeT: 0, lanes: [], training: null, model: 'procedural' };
 window.__fs = state;
@@ -25,7 +25,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const BG = new THREE.Color('#0b1020');
 scene.background = BG;
-scene.fog = new THREE.Fog(BG, 9, 26);
+scene.fog = new THREE.Fog(BG, 12, 34);
 const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.05, 80);
 
 scene.add(new THREE.HemisphereLight('#9fb8ff', '#1a1420', 0.9));
@@ -92,13 +92,32 @@ let meshyShell = null; // THREE.Object3D from Meshy, fitted to the torso
 const metal = new THREE.MeshStandardMaterial({ color: '#c9d2e3', metalness: 0.75, roughness: 0.32 });
 const dark = new THREE.MeshStandardMaterial({ color: '#2a3142', metalness: 0.6, roughness: 0.45 });
 
+// soften the region paint: average each vertex colour with its neighbours so panel edges blend instead of blotching
+function smoothPaint(geo, passes = 3) {
+  const C = geo.getAttribute('color'), I = geo.index; if (!C || !I) return;
+  const n = C.count, isz = C.itemSize, idx = I.array, nb = Array.from({ length: n }, () => new Set());
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+  let src = Float32Array.from(C.array);
+  for (let p = 0; p < passes; p++) {
+    const dst = new Float32Array(src.length);
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 3; k++) dst[i * isz + k] = src[i * isz + k] * 2;
+      let w = 2; for (const j of nb[i]) { for (let k = 0; k < 3; k++) dst[i * isz + k] += src[j * isz + k]; w++; }
+      for (let k = 0; k < 3; k++) dst[i * isz + k] /= w;
+      if (isz === 4) dst[i * isz + 3] = src[i * isz + 3];
+    }
+    src = dst;
+  }
+  C.array.set(src); C.needsUpdate = true;
+}
+
 async function loadMeshy() {
   try {
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const g = await loader.loadAsync('models/robot.glb');
     const root = g.scene;
     // fit: Meshy model is pre-baked in tools/bake-robot.mjs to torso units (x forward, y up), centred on the torso
-    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const g = mergeVertices(o.geometry.deleteAttribute('normal') || o.geometry, 1e-4); g.computeVertexNormals(); o.geometry = g; o.material.vertexColors = true; } });
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; const g = mergeVertices(o.geometry.deleteAttribute('normal') || o.geometry, 1e-4); g.computeVertexNormals(); smoothPaint(g); o.geometry = g; o.material.vertexColors = true; } });
     meshyShell = root; state.model = 'meshy';
   } catch (e) { console.warn('Meshy model not loaded, using fallback body', e); }
 }
@@ -301,7 +320,7 @@ function startLive() {
       state.training = { gen: d.rec.gen, best: d.rec.best };
       if (liveGens.length === 1) {
         state.lanes.push(new Lane(0, d.rec.genome, 'GEN 0', COLORS[0]));
-        state.lanes.push(new Lane(1, d.rec.genome, 'GEN 0', COLORS[4]));
+        state.lanes.push(new Lane(1, d.rec.genome, 'BEST gen 0', COLORS[4]));
         buildMarkers(2); state.episodeT = 0;
       }
     }
@@ -316,7 +335,7 @@ function stopLive() { if (worker) { worker.terminate(); worker = null; } $('#pro
 function episodeEnd() {
   if (state.mode === 'live' && liveGens.length) {
     const b = liveGens[liveGens.length - 1];
-    state.lanes[1].setGenome(b.genome, `GEN ${b.gen}`);
+    state.lanes[1].setGenome(b.genome, `BEST gen ${b.gen}`);
   }
   state.lanes.forEach(l => l.reset()); state.episodeT = 0; story = 0;
 }
@@ -356,7 +375,7 @@ function updateCamera(dt, snap = false) {
   // 0: front three-quarter so the Meshy visor faces the viewer; 1: chase view from behind; 2: top
   if (camMode === 0) {
     const lo = Math.min(...xs), hi = Math.max(0.5, lead), sp = Math.max(0, hi - lo);
-    p = new THREE.Vector3(hi + 4.4 + sp * 0.1, 3.4 + span * 0.3 + sp * 0.26, mid + 1.8 + span * 0.55 + sp * 0.38); l = new THREE.Vector3((hi + lo) / 2 + 0.6 + Math.min(0.6, sp * 0.08), 0.0, mid - 0.2 + Math.min(1.2, sp * 0.15));
+    p = new THREE.Vector3(hi + 4.4 + sp * 0.1, 3.4 + span * 0.3 + sp * 0.26, mid + 1.8 + span * 0.55 + sp * 0.38); l = new THREE.Vector3((hi + lo) / 2 + 0.6 + Math.min(0.6, sp * 0.08), 0.0, mid + 0.5 + Math.min(1.2, sp * 0.15));
   }
   else if (camMode === 1) { p = new THREE.Vector3(fx - 2.4, 2.4 + span * 0.32, mid + 2.2 + span * 0.62); l = new THREE.Vector3(fx + 0.5, 0.1, mid - 0.2); }
   else { p = new THREE.Vector3(fx - 0.3, 3.2 + span * 0.5, mid + 0.6); l = new THREE.Vector3(fx + 0.6, 0, mid); }
