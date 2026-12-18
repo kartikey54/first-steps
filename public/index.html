@@ -30,7 +30,7 @@
   button.on { background: var(--gold); color: #0b1020; border-color: var(--gold); }
   #caption { position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 10px); max-width: min(760px, 92vw); text-align: center; font-size: 20px; line-height: 1.35; font-weight: 600; padding: 10px 18px; border-radius: 12px; background: rgba(8, 12, 26, 0.66); opacity: 0; transition: opacity .5s, transform .5s; pointer-events: none; }
   #caption.on { opacity: 1; transform: translate(-50%, 0); }
-  #foot { position: fixed; left: 18px; bottom: 18px; font-size: 12px; color: var(--dim); line-height: 1.5; }
+  #foot { position: fixed; left: 18px; bottom: 18px; font-size: 12px; color: var(--ink); line-height: 1.4; padding: 7px 12px; border-radius: 10px; max-width: calc(50vw - 300px); }
   #foot a { color: var(--dim); }
   body.nohud .panel, body.nohud #foot, body.nohud #controls, body.nohud #caption { display: none !important; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; color: var(--dim); }
@@ -65,7 +65,7 @@
   <button id="cam">Camera</button>
 </div>
 <div id="caption"></div>
-<div id="foot"><span id="modelnote"></span> &middot; Rapier physics, Three.js &middot; <a href="https://github.com/kartikey54/first-steps">source</a></div>
+<div id="foot" class="panel"><span id="modelnote"></span> &middot; Rapier physics, Three.js &middot; <a href="https://github.com/kartikey54/first-steps">source</a></div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

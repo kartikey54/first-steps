@@ -208,7 +208,7 @@ class Lane {
     this.robot.thighs.forEach((b, i) => set(this.vis.thighs[i], b));
     this.robot.shins.forEach((b, i) => set(this.vis.shins[i], b));
     const p = this.robot.torso.translation();
-    this.tag.position.set(p.x, Math.max(p.y, 0.2) + 0.42, this.z);
+    this.tag.position.set(p.x, Math.max(p.y, 0.2) + 0.42 + (this.lift || 0), this.z);
     this.tag.quaternion.copy(camera.quaternion);
     this.tag.scale.setScalar(Math.min(0.24, Math.max(0.09, 0.034 * camera.position.distanceTo(this.tag.position))));
     // joint glow pulses with motor effort (angular speed of shins)
@@ -218,6 +218,32 @@ class Lane {
   get x() { return this.robot.torso.translation().x; }
   dispose() {
     this.world.free(); scene.remove(this.vis.g, this.fp.im, this.strip, this.tag);
+  }
+}
+
+// ---------- label declutter: lift a tag until its screen box clears the nearer tags ----------
+const _v = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
+function tagRect(tag, lift) {
+  const g = tag.geometry.parameters, s = tag.scale.x;
+  _v.copy(tag.position); _v.y += lift; const c = _v.clone().project(camera);
+  _r.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(g.width * s / 2).add(_v).project(camera);
+  _u.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar(g.height * s / 2).add(_v).project(camera);
+  const hw = Math.abs(_r.x - c.x) * 1.08, hh = Math.abs(_u.y - c.y) * 1.12;
+  return [c.x - hw, c.y - hh, c.x + hw, c.y + hh];
+}
+function declutterTags(dt) {
+  camera.updateMatrixWorld();
+  const lanes = [...state.lanes].sort((a, b) => camera.position.distanceToSquared(a.tag.position) - camera.position.distanceToSquared(b.tag.position));
+  const placed = [], k = 1 - Math.exp(-dt * 8);
+  for (const l of lanes) {
+    const base = l.lift || 0; let want = 0, rect;
+    for (let i = 0; i < 40; i++) {
+      rect = tagRect(l.tag, want - base);
+      if (!placed.some(q => rect[0] < q[2] && rect[2] > q[0] && rect[1] < q[3] && rect[3] > q[1])) break;
+      want += 0.04;
+    }
+    placed.push(tagRect(l.tag, want - base));
+    l.lift = base + (want - base) * (dt ? k : 1);
   }
 }
 
@@ -327,8 +353,12 @@ function updateCamera(dt, snap = false) {
   const span = state.lanes.length * LANE_GAP;
   const fx = Math.max(0.5, lead * 0.72);
   let p, l;
-  if (camMode === 0) { p = new THREE.Vector3(fx - 2.4, 2.4 + span * 0.32, mid + 2.2 + span * 0.62); l = new THREE.Vector3(fx + 0.5, 0.1, mid - 0.2); }
-  else if (camMode === 1) { p = new THREE.Vector3(fx + 3.6, 1.1, mid + span * 0.55); l = new THREE.Vector3(fx - 0.4, 0.3, mid); }
+  // 0: front three-quarter so the Meshy visor faces the viewer; 1: chase view from behind; 2: top
+  if (camMode === 0) {
+    const lo = Math.min(...xs), hi = Math.max(0.5, lead), sp = Math.max(0, hi - lo);
+    p = new THREE.Vector3(hi + 4.4 + sp * 0.1, 3.4 + span * 0.3 + sp * 0.26, mid + 1.8 + span * 0.55 + sp * 0.38); l = new THREE.Vector3((hi + lo) / 2 + 0.6 + Math.min(0.6, sp * 0.08), 0.0, mid - 0.2 + Math.min(1.2, sp * 0.15));
+  }
+  else if (camMode === 1) { p = new THREE.Vector3(fx - 2.4, 2.4 + span * 0.32, mid + 2.2 + span * 0.62); l = new THREE.Vector3(fx + 0.5, 0.1, mid - 0.2); }
   else { p = new THREE.Vector3(fx - 0.3, 3.2 + span * 0.5, mid + 0.6); l = new THREE.Vector3(fx + 0.6, 0, mid); }
   if (camera.aspect < 1) { const d = p.clone().sub(l); p = l.clone().add(d.multiplyScalar(1.7)); }
   const k = snap ? 1 : 1 - Math.exp(-dt * 2.2);
@@ -363,6 +393,7 @@ function frame(now) {
   if (state.lanes.length && state.episodeT > EPISODE_STEPS * DT + 2.5) { shoved = false; episodeEnd(); }
   state.lanes.forEach(l => { l.sync(); l.fade(dt); });
   updateCamera(dt);
+  declutterTags(dt);
   renderer.render(scene, camera);
   captionT += dt; if (captionT > 6) $('#caption').classList.remove('on');
   fpsN++; fpsT += dt; if (fpsT > 1) { state.fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
