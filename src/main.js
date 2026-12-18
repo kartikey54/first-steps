@@ -377,7 +377,7 @@ async function boot() {
   await R.init();
   const [tj] = await Promise.all([fetch('training.json').then(r => r.json()), loadMeshy()]);
   training = tj;
-  $('#modelnote').textContent = state.model === 'meshy' ? 'Body: Meshy-made 3D model' : 'Body: placeholder';
+  $('#modelnote').textContent = state.model === 'meshy' ? 'Body: made with Meshy (CC BY 4.0)' : 'Body: placeholder';
   if (Q.get('mode') === 'live') startLive(); else startParade();
   updateCamera(0, true);
   state.ready = true;
